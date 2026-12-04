@@ -1,0 +1,17 @@
+{
+    "watch": [
+        "server.js",
+        "controllers",
+        "routes",
+        "middleware"
+    ],
+    "ignore": [
+        "uploads/**",
+        "outputs/**",
+        "engine/**",
+        ".venv/**",
+        "public/**"
+    ],
+    "ext": "js,json",
+    "exec": "node server.js"
+}

@@ -1,0 +1,73 @@
+{
+    "version": "1.0.0",
+    "cubeSize": 33,
+    "totalLuts": 6,
+    "luts": [
+        {
+            "id": "teal-orange",
+            "name": "Teal & Orange",
+            "filename": "teal-orange.cube",
+            "category": "Cinematic",
+            "description": "Cool teal shadows with warm orange highlights.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006325
+        },
+        {
+            "id": "vintage-film",
+            "name": "Vintage Film",
+            "filename": "vintage-film.cube",
+            "category": "Vintage",
+            "description": "Warm faded colors inspired by retro film.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006324
+        },
+        {
+            "id": "dark-cinematic",
+            "name": "Dark Cinematic",
+            "filename": "dark-cinematic.cube",
+            "category": "Cinematic",
+            "description": "Deep shadows, strong contrast and cool tones.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006326
+        },
+        {
+            "id": "soft-pastel",
+            "name": "Soft Pastel",
+            "filename": "soft-pastel.cube",
+            "category": "Soft",
+            "description": "Soft contrast with delicate pastel colors.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006323
+        },
+        {
+            "id": "golden-hour",
+            "name": "Golden Hour",
+            "filename": "golden-hour.cube",
+            "category": "Warm",
+            "description": "Warm sunlight-inspired golden highlights.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006323
+        },
+        {
+            "id": "matte-film",
+            "name": "Matte Film",
+            "filename": "matte-film.cube",
+            "category": "Film",
+            "description": "Lifted blacks with muted cinematic colors.",
+            "type": "builtin",
+            "cubeSize": 33,
+            "points": 35937,
+            "fileSize": 1006322
+        }
+    ]
+}

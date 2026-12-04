@@ -1,0 +1,1760 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101116">
+    <meta name="description" content="Professional automatic video color grading, cinematic presets, custom LUTs and advanced export controls.">
+
+    <title>Chroma Studio — Professional Video Color Grading</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="studio-app">
+
+    <!-- ================= APPLICATION HEADER ================= -->
+
+    <header class="app-header">
+
+        <a class="app-brand" href="/">
+
+            <div class="brand-logo">
+                <svg width="32" height="32" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.6"
+                     aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="m14.31 8 5.74 9.94
+                             M9.69 8h11.48
+                             M7.38 12l5.74-9.94
+                             M9.69 16 3.95 6.06
+                             M14.31 16H2.83
+                             M16.62 12l-5.74 9.94"/>
+                </svg>
+            </div>
+
+            <div class="brand-text">
+                <strong>Chroma<span>Studio</span></strong>
+                <small>Professional Color Grading</small>
+            </div>
+
+        </a>
+
+        <div class="header-project">
+            <span class="project-dot"></span>
+            <span id="projectName">OG SHANKY STUDIO</span>
+        </div>
+
+        <div class="header-actions">
+
+            <button type="button" id="headerImportBtn" class="header-import-btn">
+
+                <svg width="18" height="18" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.8"
+                     aria-hidden="true">
+                    <path d="M12 16V4 M7 9l5-5 5 5 M4 16v4h16v-4"/>
+                </svg>
+
+                Import Video
+
+            </button>
+
+            <button type="submit" form="uploadForm"
+                    id="headerExportBtn" class="header-export-btn">
+
+                <svg width="18" height="18" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="1.8"
+                     aria-hidden="true">
+                    <path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/>
+                </svg>
+
+                Export Video
+
+            </button>
+
+        </div>
+
+    </header>
+
+    <!-- ================= WORKSPACE NAVIGATION ================= -->
+
+    <nav class="workspace-navigation" aria-label="Studio navigation">
+
+        <button type="button" class="workspace-tab active"
+                data-workspace="grading" aria-pressed="true">
+
+            <svg width="19" height="19" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.7"
+                 aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 3v3M3 12h3M12 18v3M18 12h3"/>
+            </svg>
+
+            Color Grading
+
+        </button>
+
+        <button type="button" class="workspace-tab"
+                data-workspace="luts" aria-pressed="false">
+
+            <svg width="19" height="19" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.7"
+                 aria-hidden="true">
+                <path d="m12 2 10 5-10 5L2 7z
+                         M2 12l10 5 10-5
+                         M2 17l10 5 10-5"/>
+            </svg>
+
+            LUT Library
+
+        </button>
+
+        <button type="button" class="workspace-tab"
+                data-workspace="comparison" aria-pressed="false">
+
+            <svg width="19" height="19" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.7"
+                 aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M12 4v16 M8 9l-3 3 3 3 M16 9l3 3-3 3"/>
+            </svg>
+
+            Comparison
+
+        </button>
+
+        <button type="button" class="workspace-tab"
+                data-workspace="export" aria-pressed="false">
+
+            <svg width="19" height="19" viewBox="0 0 24 24"
+                 fill="none" stroke="currentColor" stroke-width="1.7"
+                 aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4
+                         M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/>
+            </svg>
+
+            Export Settings
+
+        </button>
+
+    </nav>
+
+    <!-- ================= MAIN APPLICATION ================= -->
+
+    <main class="container studio-container">
+
+        <div class="workspace-heading">
+
+            <div>
+                <span class="workspace-eyebrow">CREATIVE WORKSPACE</span>
+                <h1>Color Grading Studio</h1>
+                <p>Every frame. Perfected.</p>
+            </div>
+
+            <div class="workspace-engine">
+                <span class="engine-dot"></span>
+                FFmpeg Processing Engine
+            </div>
+
+        </div>
+
+        <form id="uploadForm">
+
+            <!-- ================= GRADING WORKSPACE ================= -->
+
+            <div class="workspace-panel" id="gradingWorkspace"
+                 data-panel="grading">
+
+                <div class="editor-layout">
+
+                    <!-- ================= MAIN EDITOR ================= -->
+
+                    <div class="editor-main">
+
+                        <!-- VIDEO IMPORT -->
+
+                        <div class="video-import-panel" id="videoImportPanel">
+
+                            <div class="video-dropzone" id="videoDropzone">
+
+                                <div class="video-upload-icon">
+
+                                    <svg width="42" height="42"
+                                         viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.5"
+                                         aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                                        <path d="m10 8 6 4-6 4z
+                                                 M3 8h3M3 16h3
+                                                 M18 8h3M18 16h3"/>
+                                    </svg>
+
+                                </div>
+
+                                <h3>Import your footage</h3>
+
+                                <p>Drag and drop a video to start color grading.</p>
+
+                                <input type="file"
+                                       id="videoInput"
+                                       accept="video/*"
+                                       required>
+
+                                <label for="videoInput" class="video-browse-btn">
+                                    Browse Video Files
+                                </label>
+
+                                <small>
+                                    MP4, MOV and supported video formats
+                                    · Up to 100 MB · Maximum 60 seconds
+                                </small>
+
+                            </div>
+
+                            <div id="videoFileDetails"
+                                 class="video-file-details" hidden>
+
+                                <div class="video-file-icon">
+
+                                    <svg width="24" height="24"
+                                         viewBox="0 0 24 24" fill="none"
+                                         stroke="currentColor" stroke-width="1.7"
+                                         aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                                        <path d="m10 8 6 4-6 4z"/>
+                                    </svg>
+
+                                </div>
+
+                                <div class="video-file-text">
+                                    <strong id="videoFileName">No video selected</strong>
+                                    <small id="videoFileMeta">--</small>
+                                </div>
+
+                                <button type="button"
+                                        id="replaceVideoBtn"
+                                        class="replace-video-btn">
+                                    Replace Video
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <!-- ================= VIDEO PREVIEW ================= -->
+
+                        <div class="live-preview-container"
+                             id="livePreviewSection" hidden>
+
+                            <div class="live-preview-header">
+
+                                <div>
+                                    <span class="panel-eyebrow">VIDEO WORKSPACE</span>
+                                    <h3>Live Preview</h3>
+                                </div>
+
+                                <span class="live-indicator">LIVE</span>
+
+                            </div>
+
+                            <div class="preview-wrapper" id="previewWrapper">
+
+                                <video id="livePreview"
+                                       controls playsinline muted>
+                                </video>
+
+                                <div id="vignetteOverlay"
+                                     class="vignette-overlay">
+                                </div>
+
+                                <div id="grainOverlay"
+                                     class="grain-overlay">
+                                </div>
+
+                            </div>
+
+                            <p>
+                                Preview your color adjustments.
+                                Export to apply them permanently.
+                            </p>
+
+                            <p id="lutPreviewNotice"
+                               class="lut-preview-notice" hidden>
+                                The live preview is approximate.
+                                Export to see the actual LUT result.
+                            </p>
+
+                        </div>
+
+                        <!-- ================= GRADING PRESETS ================= -->
+
+                        <div class="grading-settings">
+
+                            <div class="panel-heading">
+
+                                <div>
+                                    <span class="panel-eyebrow">CREATIVE LOOKS</span>
+                                    <h3>Grading Presets</h3>
+                                    <p class="settings-description">
+                                        Select the perfect look for your video.
+                                    </p>
+                                </div>
+
+                                <span class="panel-count">9 Presets</span>
+
+                            </div>
+
+                            <div class="preset-grid" id="presetGrid">
+
+                                <button type="button"
+                                        class="preset-card active"
+                                        data-preset="auto">
+                                    <span class="preset-color natural"></span>
+                                    <strong>Auto Natural</strong>
+                                    <small>Smart enhancement</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="cinematic">
+                                    <span class="preset-color cinematic"></span>
+                                    <strong>Cinematic</strong>
+                                    <small>Teal &amp; orange</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="warm">
+                                    <span class="preset-color warm"></span>
+                                    <strong>Warm</strong>
+                                    <small>Golden tones</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="cool">
+                                    <span class="preset-color cool"></span>
+                                    <strong>Cool</strong>
+                                    <small>Blue tones</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="vibrant">
+                                    <span class="preset-color vibrant"></span>
+                                    <strong>Vibrant</strong>
+                                    <small>Rich colors</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="moody">
+                                    <span class="preset-color moody"></span>
+                                    <strong>Dark &amp; Moody</strong>
+                                    <small>Deep shadows</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="vintage">
+                                    <span class="preset-color vintage"></span>
+                                    <strong>Vintage</strong>
+                                    <small>Retro film look</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="bw">
+                                    <span class="preset-color bw"></span>
+                                    <strong>Black &amp; White</strong>
+                                    <small>Monochrome</small>
+                                </button>
+
+                                <button type="button"
+                                        class="preset-card"
+                                        data-preset="soft">
+                                    <span class="preset-color soft"></span>
+                                    <strong>Soft Aesthetic</strong>
+                                    <small>Pastel tones</small>
+                                </button>
+
+                            </div>
+
+                            <!-- PRESET INTENSITY -->
+
+                            <div class="intensity-control">
+
+                                <div class="intensity-header">
+                                    <label for="intensitySlider">
+                                        Preset Intensity
+                                    </label>
+                                    <span id="intensityValue">100%</span>
+                                </div>
+
+                                <input type="range"
+                                       id="intensitySlider"
+                                       min="0" max="100" value="100">
+
+                                <div class="intensity-labels">
+                                    <span>Original</span>
+                                    <span>Maximum</span>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- ================= ADJUSTMENT SIDEBAR ================= -->
+
+                    <aside class="editor-sidebar">
+
+                        <div class="manual-studio">
+
+                            <div class="studio-header">
+
+                                <div>
+                                    <span class="panel-eyebrow">COLOR CONTROLS</span>
+                                    <h3>Adjustments</h3>
+                                    <p>Fine-tune your footage.</p>
+                                </div>
+
+                                <button type="button" id="resetAdjustments">
+                                    Reset All
+                                </button>
+
+                            </div>
+
+                            <!-- BASIC ADJUSTMENTS -->
+
+                            <h4 class="adjustment-section-title">
+                                Basic Adjustments
+                            </h4>
+
+                            <div class="adjustment-grid">
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="brightness">Brightness</label>
+                                        <span id="brightnessValue">0</span>
+                                    </div>
+                                    <input type="range" id="brightness"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="contrast">Contrast</label>
+                                        <span id="contrastValue">0</span>
+                                    </div>
+                                    <input type="range" id="contrast"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="saturation">Saturation</label>
+                                        <span id="saturationValue">0</span>
+                                    </div>
+                                    <input type="range" id="saturation"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="exposure">Exposure</label>
+                                        <span id="exposureValue">0</span>
+                                    </div>
+                                    <input type="range" id="exposure"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="temperature">Temperature</label>
+                                        <span id="temperatureValue">0</span>
+                                    </div>
+                                    <input type="range" id="temperature"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="tint">Tint</label>
+                                        <span id="tintValue">0</span>
+                                    </div>
+                                    <input type="range" id="tint"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                            </div>
+
+                            <!-- LIGHT AND TONE -->
+
+                            <h4 class="adjustment-section-title">
+                                Light &amp; Tone
+                            </h4>
+
+                            <div class="adjustment-grid">
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="highlights">Highlights</label>
+                                        <span id="highlightsValue">0</span>
+                                    </div>
+                                    <input type="range" id="highlights"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="shadows">Shadows</label>
+                                        <span id="shadowsValue">0</span>
+                                    </div>
+                                    <input type="range" id="shadows"
+                                           class="adjustment-slider"
+                                           min="-100" max="100" value="0">
+                                </div>
+
+                            </div>
+
+                            <!-- CREATIVE EFFECTS -->
+
+                            <h4 class="adjustment-section-title">
+                                Creative Effects
+                            </h4>
+
+                            <div class="adjustment-grid">
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="sharpness">Sharpness</label>
+                                        <span id="sharpnessValue">0</span>
+                                    </div>
+                                    <input type="range" id="sharpness"
+                                           class="adjustment-slider"
+                                           min="0" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="fade">Fade</label>
+                                        <span id="fadeValue">0</span>
+                                    </div>
+                                    <input type="range" id="fade"
+                                           class="adjustment-slider"
+                                           min="0" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="vignette">Vignette</label>
+                                        <span id="vignetteValue">0</span>
+                                    </div>
+                                    <input type="range" id="vignette"
+                                           class="adjustment-slider"
+                                           min="0" max="100" value="0">
+                                </div>
+
+                                <div class="adjustment-control">
+                                    <div class="adjustment-label">
+                                        <label for="grain">Film Grain</label>
+                                        <span id="grainValue">0</span>
+                                    </div>
+                                    <input type="range" id="grain"
+                                           class="adjustment-slider"
+                                           min="0" max="100" value="0">
+                                </div>
+
+                            </div>
+
+                            <div class="adjustment-footer">
+                                <span class="engine-dot"></span>
+                                Approximate live preview
+                            </div>
+
+                        </div>
+
+                    </aside>
+
+                </div>
+
+            </div>
+
+            <!-- ================= LUT WORKSPACE ================= -->
+
+            <div class="workspace-panel" id="lutWorkspace"
+                 data-panel="luts">
+
+                <section class="lut-studio" id="lutStudio">
+
+                    <div class="lut-studio-header">
+
+                        <div class="lut-heading">
+
+                            <span class="lut-eyebrow">
+                                PROFESSIONAL COLOR SCIENCE
+                            </span>
+
+                            <h3>Professional LUT Studio</h3>
+
+                            <p>
+                                Transform your footage using cinematic
+                                3D color lookup tables.
+                            </p>
+
+                        </div>
+
+                        <span class="lut-format-badge">3D LUT</span>
+
+                    </div>
+
+                    <!-- LUT STATISTICS -->
+
+                    <div class="lut-library-stats">
+
+                        <div class="lut-stat">
+                            <span>Total LUTs</span>
+                            <strong id="lutTotalCount">--</strong>
+                        </div>
+
+                        <div class="lut-stat">
+                            <span>Built-in</span>
+                            <strong id="lutBuiltinCount">--</strong>
+                        </div>
+
+                        <div class="lut-stat">
+                            <span>Custom</span>
+                            <strong id="lutCustomCount">--</strong>
+                        </div>
+
+                    </div>
+
+                    <!-- LUT TOOLBAR -->
+
+                    <div class="lut-toolbar">
+
+                        <div class="lut-tabs" id="lutTabs"
+                             role="group" aria-label="Filter LUT library">
+
+                            <button type="button"
+                                    class="lut-tab active"
+                                    data-filter="all"
+                                    aria-pressed="true">
+                                All LUTs
+                            </button>
+
+                            <button type="button"
+                                    class="lut-tab"
+                                    data-filter="builtin"
+                                    aria-pressed="false">
+                                Built-in
+                            </button>
+
+                            <button type="button"
+                                    class="lut-tab"
+                                    data-filter="custom"
+                                    aria-pressed="false">
+                                Custom
+                            </button>
+
+                        </div>
+
+                        <button type="button"
+                                id="refreshLutsBtn"
+                                class="lut-refresh-btn"
+                                title="Refresh LUT library"
+                                aria-label="Refresh LUT library">
+
+                            <svg width="18" height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M20 11a8 8 0 1 0-2 6"/>
+                                <path d="M20 4v7h-7"/>
+                            </svg>
+
+                            Refresh
+
+                        </button>
+
+                    </div>
+
+                    <!-- SEARCH AND CATEGORY FILTER -->
+
+                    <div class="lut-search-row">
+
+                        <div class="lut-search-wrapper">
+
+                            <svg width="18" height="18"
+                                 viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"/>
+                                <path d="m16 16 5 5"/>
+                            </svg>
+
+                            <input type="search"
+                                   id="lutSearch"
+                                   placeholder="Search LUTs..."
+                                   aria-label="Search LUT library"
+                                   autocomplete="off">
+
+                        </div>
+
+                        <select id="lutCategoryFilter"
+                                class="lut-category-filter"
+                                aria-label="Filter LUT category">
+                            <option value="all">All Categories</option>
+                        </select>
+
+                    </div>
+
+                    <!-- LUT LOADING STATE -->
+
+                    <div id="lutLoading"
+                         class="lut-loading" role="status">
+
+                        <div class="lut-spinner"></div>
+                        <span>Loading LUT library...</span>
+
+                    </div>
+
+                    <div id="lutLibraryError"
+                         class="lut-library-error"
+                         role="alert" hidden>
+                    </div>
+
+                    <!-- DYNAMIC LUT LIBRARY -->
+
+                    <div id="lutGrid"
+                         class="lut-grid"
+                         aria-label="Available LUTs">
+                    </div>
+
+                    <!-- EMPTY STATE -->
+
+                    <div id="lutEmptyState"
+                         class="lut-empty-state" hidden>
+
+                        <svg width="42" height="42"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.4" aria-hidden="true">
+                            <path d="m12 2 10 5-10 5L2 7z"/>
+                            <path d="m2 12 10 5 10-5"/>
+                            <path d="m2 17 10 5 10-5"/>
+                        </svg>
+
+                        <h4>No LUTs found</h4>
+
+                        <p id="lutEmptyMessage">
+                            Try another search or import a custom LUT.
+                        </p>
+
+                    </div>
+
+                    <!-- SELECTED LUT -->
+
+                    <div id="selectedLutPanel" class="selected-lut-panel">
+
+                        <div class="selected-lut-header">
+
+                            <div>
+                                <span class="selected-lut-eyebrow">
+                                    CURRENT SELECTION
+                                </span>
+
+                                <h4 id="selectedLutName">No LUT selected</h4>
+                            </div>
+
+                            <button type="button"
+                                    id="clearLutBtn"
+                                    class="lut-clear-btn" disabled>
+                                Remove LUT
+                            </button>
+
+                        </div>
+
+                        <p id="selectedLutDescription">
+                            Select a LUT from the library to apply
+                            an additional creative color transformation.
+                        </p>
+
+                        <div id="selectedLutDetails"
+                             class="selected-lut-details" hidden>
+
+                            <div class="selected-lut-detail">
+                                <span>Type</span>
+                                <strong id="selectedLutType">--</strong>
+                            </div>
+
+                            <div class="selected-lut-detail">
+                                <span>Cube Size</span>
+                                <strong id="selectedLutCubeSize">--</strong>
+                            </div>
+
+                            <div class="selected-lut-detail">
+                                <span>Category</span>
+                                <strong id="selectedLutCategory">--</strong>
+                            </div>
+
+                            <div class="selected-lut-detail">
+                                <span>Interpolation</span>
+                                <strong>Tetrahedral</strong>
+                            </div>
+
+                        </div>
+
+                        <div id="selectedLutWarnings"
+                             class="lut-warnings"
+                             role="status" hidden>
+                        </div>
+
+                    </div>
+
+                    <!-- LUT INTENSITY -->
+
+                    <div class="lut-intensity-control"
+                         id="lutIntensityControl">
+
+                        <div class="lut-intensity-header">
+                            <label for="lutIntensitySlider">LUT Intensity</label>
+                            <span id="lutIntensityValue">100%</span>
+                        </div>
+
+                        <input type="range"
+                               id="lutIntensitySlider"
+                               min="0" max="100"
+                               step="1" value="100" disabled>
+
+                        <div class="lut-intensity-labels">
+                            <span>0% — No LUT</span>
+                            <span>50% — Blended</span>
+                            <span>100% — Full LUT</span>
+                        </div>
+
+                        <p id="lutIntensityHelp">
+                            Control the strength of the selected LUT
+                            independently from your grading preset.
+                        </p>
+
+                        <button type="button"
+                                id="resetLutIntensityBtn"
+                                class="lut-reset-btn" disabled>
+                            Reset Intensity
+                        </button>
+
+                    </div>
+
+                    <!-- ================= CUSTOM LUT IMPORT ================= -->
+
+                    <div class="lut-import-section">
+
+                        <div class="lut-import-header">
+
+                            <div>
+                                <h4>Import Custom LUT</h4>
+                                <p>Upload your own professional .cube color grading file.</p>
+                            </div>
+
+                            <span class="lut-import-badge">.CUBE</span>
+
+                        </div>
+
+                        <div id="lutDropzone" class="lut-dropzone">
+
+                            <svg width="42" height="42"
+                                 viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="1.5"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M12 16V4"/>
+                                <path d="m7 9 5-5 5 5"/>
+                                <path d="M4 16v4h16v-4"/>
+                            </svg>
+
+                            <strong>Drag and drop your LUT here</strong>
+
+                            <span>or browse your files</span>
+
+                            <input type="file"
+                                   id="lutFileInput"
+                                   accept=".cube" hidden>
+
+                            <button type="button"
+                                    id="browseLutBtn"
+                                    class="lut-browse-btn">
+                                Browse LUT Files
+                            </button>
+
+                            <small>3D .cube files only · Maximum 10 MB</small>
+
+                        </div>
+
+                        <div id="lutFileInfo"
+                             class="lut-file-info" hidden>
+
+                            <div>
+                                <strong id="lutFileName">--</strong>
+                                <small id="lutFileSize">--</small>
+                            </div>
+
+                            <button type="button"
+                                    id="removeLutFileBtn"
+                                    class="lut-remove-file-btn"
+                                    aria-label="Remove selected LUT file">
+                                Remove
+                            </button>
+
+                        </div>
+
+                        <!-- LUT METADATA -->
+
+                        <div id="lutImportFields"
+                             class="lut-import-fields" hidden>
+
+                            <div class="lut-import-field">
+
+                                <label for="customLutName">LUT Name</label>
+
+                                <input type="text"
+                                       id="customLutName"
+                                       maxlength="100"
+                                       placeholder="My Cinematic LUT">
+
+                            </div>
+
+                            <div class="lut-import-field">
+
+                                <label for="customLutCategory">Category</label>
+
+                                <input type="text"
+                                       id="customLutCategory"
+                                       maxlength="50"
+                                       list="lutCategorySuggestions"
+                                       placeholder="Custom">
+
+                                <datalist id="lutCategorySuggestions">
+                                    <option value="Custom">
+                                    <option value="Cinematic">
+                                    <option value="Vintage">
+                                    <option value="Soft">
+                                    <option value="Warm">
+                                    <option value="Film">
+                                    <option value="Portrait">
+                                    <option value="Landscape">
+                                </datalist>
+
+                            </div>
+
+                            <div class="lut-import-field lut-full-width">
+
+                                <label for="customLutDescription">
+                                    Description
+                                </label>
+
+                                <textarea id="customLutDescription"
+                                          rows="3"
+                                          maxlength="500"
+                                          placeholder="Describe the look of your LUT..."></textarea>
+
+                            </div>
+
+                        </div>
+
+                        <button type="button"
+                                id="uploadLutBtn"
+                                class="lut-upload-btn" disabled>
+                            Import LUT
+                        </button>
+
+                        <div id="lutUploadProgress"
+                             class="lut-upload-progress"
+                             role="status" hidden>
+
+                            <div class="lut-spinner"></div>
+
+                            <span id="lutUploadMessage">
+                                Validating and importing LUT...
+                            </span>
+
+                        </div>
+
+                        <p id="lutUploadStatus"
+                           class="lut-upload-status"
+                           role="status"
+                           aria-live="polite">
+                        </p>
+
+                    </div>
+
+                    <div class="lut-studio-footer">
+
+                        <svg width="18" height="18"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 11v5"/>
+                            <path d="M12 7h.01"/>
+                        </svg>
+
+                        <p>
+                            LUTs are applied after your grading preset
+                            and manual color adjustments. The final export
+                            uses tetrahedral interpolation for accurate
+                            3D color mapping.
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <!-- ================= EXPORT WORKSPACE ================= -->
+
+            <div class="workspace-panel"
+                 id="exportWorkspace" data-panel="export">
+
+                <section class="export-settings" id="exportSettings">
+
+                    <div class="export-header">
+
+                        <span class="panel-eyebrow">RENDER ENGINE</span>
+
+                        <h3>Professional Export Settings</h3>
+
+                        <p>Customize your final video output.</p>
+
+                    </div>
+
+                    <div class="export-settings-grid">
+
+                        <!-- RESOLUTION -->
+
+                        <div class="export-field">
+
+                            <label for="exportResolution">
+                                Output Resolution
+                            </label>
+
+                            <select id="exportResolution" name="resolution">
+
+                                <option value="480">
+                                    480p - Standard
+                                </option>
+
+                                <option value="720" selected>
+                                    720p - HD
+                                </option>
+
+                                <option value="1080">
+                                    1080p - Full HD
+                                </option>
+
+                                <option value="original">
+                                    Original Resolution
+                                </option>
+
+                            </select>
+
+                            <small>
+                                Preserves aspect ratio without upscaling.
+                            </small>
+
+                        </div>
+
+                        <!-- QUALITY -->
+
+                        <div class="export-field">
+
+                            <label for="exportQuality">Export Quality</label>
+
+                            <select id="exportQuality" name="quality">
+                                <option value="low">Low</option>
+                                <option value="balanced" selected>Balanced</option>
+                                <option value="high">High</option>
+                            </select>
+
+                            <small id="qualityDescription">
+                                Balance between quality and file size.
+                            </small>
+
+                        </div>
+
+                        <!-- ENCODER -->
+
+                        <div class="export-field">
+
+                            <label for="exportEncoder">Encoding Engine</label>
+
+                            <select id="exportEncoder" name="encoder">
+
+                                <option value="auto" selected>
+                                    Automatic - CPU preferred
+                                </option>
+
+                                <option value="cpu">
+                                    CPU - libx264
+                                </option>
+
+                                <option value="gpu">
+                                    GPU - Intel Quick Sync
+                                </option>
+
+                            </select>
+
+                            <small id="encoderDescription">
+                                GPU mode falls back to CPU if unavailable.
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="export-format">
+                        <span>Output format</span>
+                        <strong>MP4 / H.264</strong>
+                    </div>
+
+                    <div class="export-lut-selection">
+                        <span>Selected LUT</span>
+                        <strong id="exportSelectedLut">None</strong>
+                    </div>
+
+                </section>
+
+                <div class="export-action-panel">
+
+                    <div class="export-action-description">
+                        <h3>Ready to render?</h3>
+                        <p>Export your footage with all selected color adjustments.</p>
+                    </div>
+
+                    <button type="submit" id="uploadBtn">
+
+                        <svg width="20" height="20"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8" aria-hidden="true">
+                            <path d="M12 3v12 M7 10l5 5 5-5 M4 16v5h16v-5"/>
+                        </svg>
+
+                        Export Color Graded Video
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+        <!-- ================= EXPORT PROCESSING ================= -->
+
+        <div id="processing" class="export-processing" hidden>
+
+            <div class="export-progress-header">
+
+                <div class="spinner"></div>
+
+                <div>
+                    <h3 id="exportStage">Processing your video...</h3>
+                    <p id="exportMessage">Preparing your export.</p>
+                </div>
+
+                <strong id="progressPercent">0%</strong>
+
+            </div>
+
+            <progress id="exportProgress"
+                      class="export-progress-bar"
+                      max="100" value="0"
+                      aria-label="Export progress">
+            </progress>
+
+            <div class="export-stat-grid">
+
+                <div class="export-stat">
+                    <span>Elapsed time</span>
+                    <strong id="timer">Elapsed time: 0s</strong>
+                </div>
+
+                <div class="export-stat">
+                    <span>Estimated remaining</span>
+                    <strong id="remainingTime">Calculating...</strong>
+                </div>
+
+                <div class="export-stat">
+                    <span>Encoding engine</span>
+                    <strong id="renderEncoder">Preparing...</strong>
+                </div>
+
+                <div class="export-stat">
+                    <span>Rendering speed</span>
+                    <strong id="renderSpeed">--</strong>
+                </div>
+
+                <div class="export-stat">
+                    <span>Active LUT</span>
+                    <strong id="renderLut">None</strong>
+                </div>
+
+            </div>
+
+            <button type="button"
+                    id="cancelExportBtn"
+                    class="cancel-export-btn" disabled>
+                Cancel Export
+            </button>
+
+        </div>
+
+        <p id="status" role="status"></p>
+
+        <!-- ================= COMPARISON WORKSPACE ================= -->
+
+        <div class="workspace-panel"
+             id="comparisonWorkspace"
+             data-panel="comparison">
+
+            <section class="comparison-studio" id="comparisonStudio">
+
+                <div class="comparison-header">
+
+                    <div>
+
+                        <span class="comparison-eyebrow">BEFORE &amp; AFTER</span>
+
+                        <h3>Comparison Studio</h3>
+
+                        <p>
+                            Compare your original footage
+                            with the final color graded video.
+                        </p>
+
+                    </div>
+
+                    <button type="button"
+                            id="fullscreenBtn"
+                            class="comparison-icon-btn"
+                            title="Fullscreen comparison"
+                            aria-label="Fullscreen comparison"
+                            disabled>
+
+                        <svg width="20" height="20"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="2" aria-hidden="true">
+                            <path d="M8 3H5a2 2 0 0 0-2 2v3
+                                     M16 3h3a2 2 0 0 1 2 2v3
+                                     M21 16v3a2 2 0 0 1-2 2h-3
+                                     M8 21H5a2 2 0 0 1-2-2v-3"/>
+                        </svg>
+
+                    </button>
+
+                </div>
+
+                <!-- COMPARISON MODES -->
+
+                <div class="comparison-modes" id="comparisonModes">
+
+                    <button type="button"
+                            class="comparison-mode active"
+                            data-mode="side-by-side"
+                            aria-pressed="true" disabled>
+                        Side by Side
+                    </button>
+
+                    <button type="button"
+                            class="comparison-mode"
+                            data-mode="split"
+                            aria-pressed="false" disabled>
+                        Split View
+                    </button>
+
+                    <button type="button"
+                            class="comparison-mode"
+                            data-mode="original"
+                            aria-pressed="false" disabled>
+                        Original
+                    </button>
+
+                    <button type="button"
+                            class="comparison-mode"
+                            data-mode="graded"
+                            aria-pressed="false" disabled>
+                        Graded
+                    </button>
+
+                </div>
+
+                <!-- EMPTY STATE -->
+
+                <div class="comparison-empty" id="comparisonEmpty">
+
+                    <svg width="48" height="48"
+                         viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.3" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path d="M12 4v16
+                                 M7 9l-2 3 2 3
+                                 M17 9l2 3-2 3"/>
+                    </svg>
+
+                    <h4>Ready to compare?</h4>
+
+                    <p>
+                        Upload and export a video to unlock
+                        the comparison studio.
+                    </p>
+
+                </div>
+
+                <!-- COMPARISON VIDEO VIEWPORT -->
+
+                <div class="comparison mode-side-by-side"
+                     id="comparisonViewport">
+
+                    <!-- ORIGINAL VIDEO -->
+
+                    <div id="originalSection"
+                         class="comparison-video-panel original-panel"
+                         hidden>
+
+                        <div class="comparison-video-label">
+                            <span class="comparison-label-dot"></span>
+                            Original
+                        </div>
+
+                        <video id="preview"
+                               controls playsinline
+                               preload="metadata">
+                        </video>
+
+                    </div>
+
+                    <!-- GRADED VIDEO -->
+
+                    <div id="gradedSection"
+                         class="comparison-video-panel graded-panel"
+                         hidden>
+
+                        <div class="comparison-video-label graded-label">
+                            <span class="comparison-label-dot"></span>
+                            Color Graded
+                        </div>
+
+                        <video id="gradedPreview"
+                               controls playsinline
+                               preload="metadata" muted>
+                        </video>
+
+                    </div>
+
+                    <!-- SPLIT DIVIDER -->
+
+                    <div id="splitDivider"
+                         class="split-divider"
+                         aria-hidden="true" hidden>
+
+                        <div class="split-handle">
+
+                            <svg width="24" height="24"
+                                 viewBox="0 0 24 24"
+                                 fill="none" stroke="currentColor"
+                                 stroke-width="2">
+                                <path d="M9 7l-5 5 5 5 M15 7l5 5-5 5"/>
+                            </svg>
+
+                        </div>
+
+                    </div>
+
+                    <input type="range"
+                           id="splitSlider"
+                           class="split-slider"
+                           min="0" max="100"
+                           value="50" step="0.1"
+                           aria-label="Before and after comparison position"
+                           hidden disabled>
+
+                </div>
+
+                <div id="splitControls"
+                     class="split-controls" hidden>
+
+                    <span>Original</span>
+                    <span id="splitValue">50% / 50%</span>
+                    <span>Graded</span>
+
+                </div>
+
+                <!-- ================= PLAYBACK CONTROLS ================= -->
+
+                <div class="comparison-playback"
+                     id="comparisonPlayback" hidden>
+
+                    <div class="timeline-container">
+
+                        <span id="currentTime">0:00</span>
+
+                        <input type="range"
+                               id="comparisonTimeline"
+                               min="0" max="100"
+                               value="0" step="0.01"
+                               aria-label="Video playback position"
+                               disabled>
+
+                        <span id="totalDuration">0:00</span>
+
+                    </div>
+
+                    <div class="playback-controls">
+
+                        <div class="playback-left">
+
+                            <button type="button"
+                                    id="restartBtn"
+                                    class="playback-btn"
+                                    title="Restart videos"
+                                    aria-label="Restart videos"
+                                    disabled>
+
+                                <svg width="19" height="19"
+                                     viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="2" aria-hidden="true">
+                                    <path d="M3 12a9 9 0 1 1 9 9
+                                             9 9 0 0 1-6.36-2.64
+                                             M3 3v9h9"/>
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                        <!-- PLAY AND PAUSE -->
+
+                        <div class="playback-center">
+
+                            <button type="button"
+                                    id="playPauseBtn"
+                                    class="playback-btn main-play-btn"
+                                    title="Play both videos"
+                                    aria-label="Play both videos"
+                                    disabled>
+
+                                <svg id="playIcon"
+                                     width="24" height="24"
+                                     viewBox="0 0 24 24"
+                                     fill="currentColor"
+                                     aria-hidden="true">
+                                    <path d="M8 5v14l11-7z"/>
+                                </svg>
+
+                                <svg id="pauseIcon"
+                                     width="24" height="24"
+                                     viewBox="0 0 24 24"
+                                     fill="currentColor"
+                                     aria-hidden="true" hidden>
+                                    <rect x="6" y="5" width="4" height="14" rx="1"/>
+                                    <rect x="14" y="5" width="4" height="14" rx="1"/>
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                        <!-- AUDIO AND SPEED -->
+
+                        <div class="playback-right">
+
+                            <button type="button"
+                                    id="muteBtn"
+                                    class="playback-btn"
+                                    title="Mute audio"
+                                    aria-label="Mute audio"
+                                    disabled>
+
+                                <svg id="volumeIcon"
+                                     width="20" height="20"
+                                     viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="2" aria-hidden="true">
+                                    <path d="M11 5L6 9H3v6h3l5 4V5z
+                                             M15.5 8.5a5 5 0 0 1 0 7
+                                             M19 5a10 10 0 0 1 0 14"/>
+                                </svg>
+
+                                <svg id="mutedIcon"
+                                     width="20" height="20"
+                                     viewBox="0 0 24 24"
+                                     fill="none" stroke="currentColor"
+                                     stroke-width="2"
+                                     aria-hidden="true" hidden>
+                                    <path d="M11 5L6 9H3v6h3l5 4V5z
+                                             M16 9l6 6
+                                             M22 9l-6 6"/>
+                                </svg>
+
+                            </button>
+
+                            <select id="playbackSpeed"
+                                    class="playback-speed"
+                                    aria-label="Playback speed"
+                                    disabled>
+
+                                <option value="0.25">0.25x</option>
+                                <option value="0.5">0.5x</option>
+                                <option value="0.75">0.75x</option>
+                                <option value="1" selected>1x</option>
+                                <option value="1.5">1.5x</option>
+                                <option value="2">2x</option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="sync-status" id="syncStatus">
+
+                        <span class="sync-dot"></span>
+
+                        <span id="syncStatusText">Waiting for videos</span>
+
+                    </div>
+
+                </div>
+
+                <div class="comparison-footer">
+
+                    <p>
+                        Use the comparison modes to inspect
+                        your final color grading.
+                    </p>
+
+                </div>
+
+            </section>
+
+            <!-- ================= DOWNLOAD ================= -->
+
+            <a id="downloadBtn" hidden>
+                Download Graded Video
+            </a>
+
+            <!-- ================= EXPORT SUMMARY ================= -->
+
+            <section id="exportSummary"
+                     class="export-summary" hidden>
+
+                <span class="panel-eyebrow">RENDER REPORT</span>
+
+                <h3>Export Summary</h3>
+
+                <div class="export-stat-grid">
+
+                    <div class="export-stat">
+                        <span>Resolution</span>
+                        <strong id="summaryResolution">--</strong>
+                    </div>
+
+                    <div class="export-stat">
+                        <span>Quality</span>
+                        <strong id="summaryQuality">--</strong>
+                    </div>
+
+                    <div class="export-stat">
+                        <span>File size</span>
+                        <strong id="summarySize">--</strong>
+                    </div>
+
+                    <div class="export-stat">
+                        <span>Processing time</span>
+                        <strong id="summaryTime">--</strong>
+                    </div>
+
+                    <div class="export-stat">
+                        <span>Encoder</span>
+                        <strong id="summaryEncoder">--</strong>
+                    </div>
+
+                </div>
+
+                <p id="summaryFallback" hidden>
+                    GPU encoding fell back to CPU.
+                </p>
+
+                <!-- LUT EXPORT SUMMARY -->
+
+                <div id="lutExportSummary"
+                     class="lut-export-summary" hidden>
+
+                    <h4>Applied LUT Information</h4>
+
+                    <div class="export-stat-grid">
+
+                        <div class="export-stat">
+                            <span>LUT Name</span>
+                            <strong id="summaryLutName">--</strong>
+                        </div>
+
+                        <div class="export-stat">
+                            <span>LUT Type</span>
+                            <strong id="summaryLutType">--</strong>
+                        </div>
+
+                        <div class="export-stat">
+                            <span>LUT Intensity</span>
+                            <strong id="summaryLutIntensity">--</strong>
+                        </div>
+
+                        <div class="export-stat">
+                            <span>Cube Size</span>
+                            <strong id="summaryLutCubeSize">--</strong>
+                        </div>
+
+                        <div class="export-stat">
+                            <span>Interpolation</span>
+                            <strong id="summaryLutInterpolation">--</strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- TECHNICAL GRADING REPORT -->
+
+            <details class="technical-report">
+
+                <summary>Technical Grading Information</summary>
+
+                <pre id="result"></pre>
+
+            </details>
+
+        </div>
+
+        <!-- ================= DELETE LUT DIALOG ================= -->
+
+        <dialog id="lutDeleteDialog"
+                class="lut-delete-dialog"
+                aria-labelledby="lutDeleteTitle">
+
+            <div class="lut-delete-content">
+
+                <div class="lut-delete-icon">
+
+                    <svg width="30" height="30"
+                         viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         aria-hidden="true">
+
+                        <path d="M3 6h18"/>
+                        <path d="M8 6V3h8v3"/>
+                        <path d="m5 6 1 15h12l1-15"/>
+                        <path d="M10 10v7"/>
+                        <path d="M14 10v7"/>
+
+                    </svg>
+
+                </div>
+
+                <h3 id="lutDeleteTitle">Delete Custom LUT?</h3>
+
+                <p>
+                    Are you sure you want to delete
+                    <strong id="deleteLutName">this LUT</strong>?
+                    This action cannot be undone.
+                </p>
+
+                <p id="lutDeleteStatus"
+                   class="lut-delete-status"
+                   role="status">
+                </p>
+
+                <div class="lut-delete-actions">
+
+                    <button type="button"
+                            id="cancelDeleteLutBtn"
+                            class="lut-delete-cancel">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            id="confirmDeleteLutBtn"
+                            class="lut-delete-confirm">
+                        Delete LUT
+                    </button>
+
+                </div>
+
+            </div>
+
+        </dialog>
+
+    </main>
+
+    <!-- ================= APPLICATION FOOTER ================= -->
+
+    <footer class="app-footer">
+
+        <div class="footer-brand">
+
+            <span class="footer-dot"></span>
+
+            Chroma Studio
+
+            <span class="footer-divider">|</span>
+
+            Version 1.0
+
+        </div>
+
+        <div class="footer-technologies">
+
+            <span>OpenCV</span>
+            <span>FFmpeg</span>
+            <span>3D LUT</span>
+            <span>CPU / GPU Encoding</span>
+
+        </div>
+
+        <div class="footer-format">
+            MP4 · H.264
+        </div>
+
+    </footer>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
