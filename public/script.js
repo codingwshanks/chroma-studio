@@ -559,25 +559,8 @@ adjustmentSliders.forEach(slider => {
 
 resetAdjustments.addEventListener("click", () => {
 
-    if (isProcessing) return;
+    resetCompleteGrade();
 
-    Object.keys(manualAdjustments).forEach(key => {
-
-        manualAdjustments[key] = 0;
-
-        const slider = $(key);
-        const valueDisplay = $(`${key}Value`);
-
-        if (slider) {
-            slider.value = 0;
-        }
-
-        if (valueDisplay) {
-            valueDisplay.textContent = "0";
-        }
-    });
-
-    updateLivePreview();
 });
 
 
@@ -4751,43 +4734,88 @@ initializeLutStudio();
 // ==========================================
 
 function switchWorkspace(name) {
-    const panels = document.querySelectorAll(
-        ".workspace-panel[data-panel]"
-    );
 
-    if (![...panels].some(
-        panel => panel.dataset.panel === name
-    )) return;
+    const editorWorkspaces = [
+        "grading",
+        "ai",
+        "luts"
+    ];
 
-    if (name !== "grading") {
+    const validWorkspaces = [
+        ...editorWorkspaces,
+        "comparison",
+        "export"
+    ];
+
+    if (!validWorkspaces.includes(name)) {
+        return;
+    }
+
+    const isEditorWorkspace =
+        editorWorkspaces.includes(name);
+
+    const professionalEditor =
+        document.getElementById("professionalEditor");
+
+    // Keep the three-panel editor visible while grading.
+
+    professionalEditor.hidden = !isEditorWorkspace;
+
+    professionalEditor.style.display =
+        isEditorWorkspace ? "" : "none";
+
+
+    // Pause the preview only when leaving the editor.
+
+    if (!isEditorWorkspace) {
         livePreview.pause();
     }
+
+
+    // Pause comparison when leaving comparison mode.
 
     if (name !== "comparison") {
         pauseComparison();
     }
 
-    panels.forEach(panel => {
+
+    // Switch the creative tools without hiding the preview.
+
+    document.querySelectorAll(
+        ".workspace-panel[data-panel]"
+    ).forEach(panel => {
+
         const active = panel.dataset.panel === name;
 
         panel.hidden = !active;
-        panel.style.display = active ? "" : "none";
+
+        panel.style.display =
+            active ? "" : "none";
+
         panel.classList.toggle("active", active);
+
     });
 
-    document.querySelectorAll(".workspace-tab")
-        .forEach(tab => {
-            const active = tab.dataset.workspace === name;
 
-            tab.classList.toggle("active", active);
+    // Update navigation buttons.
 
-            tab.setAttribute(
-                "aria-pressed",
-                String(active)
-            );
-        });
+    document.querySelectorAll(
+        ".workspace-tab"
+    ).forEach(tab => {
+
+        const active =
+            tab.dataset.workspace === name;
+
+        tab.classList.toggle("active", active);
+
+        tab.setAttribute(
+            "aria-pressed",
+            String(active)
+        );
+
+    });
+
 }
-
 
 // ==========================================
 // PROJECT INFORMATION
@@ -5041,7 +5069,1529 @@ switchWorkspace("grading");
 
 updateProjectDetails();
 
+// ==========================================
+// CHROMA STUDIO 2.0 — PREVIEW CONTROLS
+// ==========================================
+
+const beforeAfterBtn = $("beforeAfterBtn");
+
+const previewFullscreenBtn = $("previewFullscreenBtn");
+
+const studioPreviewWrapper = $("previewWrapper");
+
+let showingOriginal = false;
+
+
+function updatePreviewMode() {
+
+    studioPreviewWrapper.classList.toggle(
+        "show-original",
+        showingOriginal
+    );
+
+    beforeAfterBtn.textContent = showingOriginal
+        ? "Show Graded"
+        : "Show Original";
+
+    beforeAfterBtn.setAttribute(
+        "aria-pressed",
+        String(showingOriginal)
+    );
+
+}
+
+
+beforeAfterBtn.addEventListener("click", () => {
+
+    showingOriginal = !showingOriginal;
+
+    updatePreviewMode();
+
+});
+
+
+previewFullscreenBtn.addEventListener(
+    "click",
+    async () => {
+
+        try {
+
+            if (document.fullscreenElement) {
+
+                await document.exitFullscreen();
+
+            } else {
+
+                await studioPreviewWrapper.requestFullscreen();
+
+            }
+
+        } catch (error) {
+
+            showStatus(
+                "Fullscreen preview is unavailable.",
+                "error"
+            );
+
+        }
+
+    }
+);
+
+
+videoInput.addEventListener("change", () => {
+
+    showingOriginal = false;
+
+    updatePreviewMode();
+
+});
+
+
+updatePreviewMode();
+
+
+// ==========================================
+// END OF PREVIEW CONTROLS
+// ==========================================
+
 
 // ==========================================
 // END OF CHROMA STUDIO INTEGRATION
+// ==========================================
+
+// ==========================================
+// CHROMA STUDIO 2.0 — GRADING HISTORY ENGINE
+// ==========================================
+
+const gradeUndoButton = $("undoGradeBtn");
+const gradeRedoButton = $("redoGradeBtn");
+
+const MAX_GRADE_HISTORY = 50;
+
+const gradeHistory = [];
+
+let gradeHistoryIndex = -1;
+let restoringGradeHistory = false;
+let gradeHistoryTimer = null;
+
+const gradePresetNames = {
+    auto: "Auto Natural",
+    cinematic: "Cinematic",
+    warm: "Warm",
+    cool: "Cool",
+    vibrant: "Vibrant",
+    moody: "Dark & Moody",
+    vintage: "Vintage",
+    bw: "Black & White",
+    soft: "Soft Aesthetic"
+};
+
+
+// ==========================================
+// CAPTURE CURRENT GRADING STATE
+// ==========================================
+
+function captureGradeState() {
+
+    return {
+        preset: selectedPreset,
+
+        intensity: Number(intensitySlider.value),
+
+        manual: {
+            ...manualAdjustments
+        },
+
+        lutId: selectedLut
+            ? selectedLut.id
+            : null,
+
+        lutIntensity: Number(lutIntensity)
+    };
+
+}
+
+
+// ==========================================
+// UPDATE ACTIVE GRADING INFORMATION
+// ==========================================
+
+function refreshActiveGradeInformation() {
+
+    $("activePresetName").textContent =
+        gradePresetNames[selectedPreset] ||
+        selectedPreset;
+
+    $("activeLutName").textContent =
+        selectedLut
+            ? `${selectedLut.name} (${lutIntensity}%)`
+            : "None";
+
+    $("exportSelectedLut").textContent =
+        selectedLut
+            ? `${selectedLut.name} (${lutIntensity}%)`
+            : "No LUT selected";
+
+}
+
+
+// ==========================================
+// UPDATE HISTORY BUTTONS
+// ==========================================
+
+function refreshGradeHistoryButtons() {
+
+    const busy =
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting;
+
+    gradeUndoButton.disabled =
+        busy || gradeHistoryIndex <= 0;
+
+    gradeRedoButton.disabled =
+        busy ||
+        gradeHistoryIndex >= gradeHistory.length - 1;
+
+    gradeUndoButton.title = "Undo (Ctrl + Z)";
+
+    gradeRedoButton.title = "Redo (Ctrl + Shift + Z)";
+
+}
+
+
+// ==========================================
+// SAVE GRADING HISTORY
+// ==========================================
+
+function saveGradeHistory() {
+
+    if (restoringGradeHistory) return;
+
+    const currentState = captureGradeState();
+
+    const previousState =
+        gradeHistory[gradeHistoryIndex];
+
+    refreshActiveGradeInformation();
+
+    // Avoid duplicate history entries.
+
+    if (
+        previousState &&
+        JSON.stringify(previousState) ===
+        JSON.stringify(currentState)
+    ) {
+
+        refreshGradeHistoryButtons();
+
+        return;
+    }
+
+    // Remove redo history after a new change.
+
+    gradeHistory.splice(gradeHistoryIndex + 1);
+
+    gradeHistory.push(currentState);
+
+    // Limit history to 50 states.
+
+    if (gradeHistory.length > MAX_GRADE_HISTORY) {
+
+        gradeHistory.shift();
+
+    }
+
+    gradeHistoryIndex = gradeHistory.length - 1;
+
+    refreshGradeHistoryButtons();
+
+}
+
+
+// ==========================================
+// DEBOUNCED HISTORY RECORDING
+// ==========================================
+
+function scheduleGradeHistory() {
+
+    if (restoringGradeHistory) return;
+
+    refreshActiveGradeInformation();
+
+    clearTimeout(gradeHistoryTimer);
+
+    gradeHistoryTimer = setTimeout(() => {
+
+        gradeHistoryTimer = null;
+
+        saveGradeHistory();
+
+    }, 250);
+
+}
+
+
+function flushGradeHistory() {
+
+    clearTimeout(gradeHistoryTimer);
+
+    gradeHistoryTimer = null;
+
+    saveGradeHistory();
+
+}
+
+
+// ==========================================
+// RESTORE A SAVED GRADING STATE
+// ==========================================
+
+function restoreGradeState(state) {
+
+    if (!state) return false;
+
+    if (
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) {
+        return false;
+    }
+
+    // Check whether the saved LUT still exists.
+
+    const restoredLut = state.lutId
+        ? lutLibrary.find(item => item.id === state.lutId)
+        : null;
+
+    if (state.lutId && !restoredLut) {
+
+        showStatus(
+            "This history state uses a LUT that is no longer available.",
+            "warning"
+        );
+
+        return false;
+
+    }
+
+    restoringGradeHistory = true;
+
+    try {
+
+        // Restore preset.
+
+        selectedPreset = state.preset;
+
+        presetCards.forEach(card => {
+
+            const active =
+                card.dataset.preset === selectedPreset;
+
+            card.classList.toggle("active", active);
+
+            card.setAttribute(
+                "aria-pressed",
+                String(active)
+            );
+
+        });
+
+        // Restore preset intensity.
+
+        intensitySlider.value = state.intensity;
+
+        intensityValue.textContent =
+            `${state.intensity}%`;
+
+        // Restore manual adjustments.
+
+        Object.keys(manualAdjustments).forEach(key => {
+
+            const value = Number(state.manual[key]) || 0;
+
+            manualAdjustments[key] = value;
+
+            const slider = $(key);
+
+            const valueDisplay = $(`${key}Value`);
+
+            if (slider) {
+
+                slider.value = value;
+
+            }
+
+            if (valueDisplay) {
+
+                valueDisplay.textContent =
+                    value > 0 ? `+${value}` : value;
+
+            }
+
+        });
+
+        // Restore LUT selection and intensity.
+
+        selectedLut = restoredLut || null;
+
+        lutIntensity = state.lutIntensity;
+
+        updateSelectedLutPanel();
+
+        renderLutLibrary();
+
+        updateLutControls();
+
+        // Refresh the video preview.
+
+        updateLivePreview();
+
+        refreshActiveGradeInformation();
+
+        return true;
+
+    } finally {
+
+        restoringGradeHistory = false;
+
+    }
+
+}
+
+
+// ==========================================
+// UNDO GRADING CHANGE
+// ==========================================
+
+function undoGradeChange() {
+
+    if (
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) return;
+
+    flushGradeHistory();
+
+    if (gradeHistoryIndex <= 0) return;
+
+    const targetIndex = gradeHistoryIndex - 1;
+
+    if (restoreGradeState(gradeHistory[targetIndex])) {
+
+        gradeHistoryIndex = targetIndex;
+
+    }
+
+    refreshGradeHistoryButtons();
+
+}
+
+
+// ==========================================
+// REDO GRADING CHANGE
+// ==========================================
+
+function redoGradeChange() {
+
+    if (
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) return;
+
+    flushGradeHistory();
+
+    if (
+        gradeHistoryIndex >= gradeHistory.length - 1
+    ) return;
+
+    const targetIndex = gradeHistoryIndex + 1;
+
+    if (restoreGradeState(gradeHistory[targetIndex])) {
+
+        gradeHistoryIndex = targetIndex;
+
+    }
+
+    refreshGradeHistoryButtons();
+
+}
+
+
+// ==========================================
+// HISTORY BUTTON EVENTS
+// ==========================================
+
+gradeUndoButton.addEventListener(
+    "click",
+    undoGradeChange
+);
+
+gradeRedoButton.addEventListener(
+    "click",
+    redoGradeChange
+);
+
+
+// ==========================================
+// KEYBOARD SHORTCUTS
+// ==========================================
+
+document.addEventListener("keydown", event => {
+
+    if (
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) return;
+
+    const target = event.target;
+
+    // Do not interfere with typing or native controls.
+
+    if (
+        target instanceof HTMLElement &&
+        (
+            target.matches(
+                "input:not([type='range']), textarea, select"
+            ) ||
+            target.isContentEditable
+        )
+    ) {
+        return;
+    }
+
+    const modifier =
+        event.ctrlKey || event.metaKey;
+
+    if (!modifier || event.altKey) return;
+
+    const key = event.key.toLowerCase();
+
+    // Ctrl + Z
+
+    if (key === "z" && !event.shiftKey) {
+
+        event.preventDefault();
+
+        undoGradeChange();
+
+    }
+
+    // Ctrl + Shift + Z or Ctrl + Y
+
+    if (
+        (key === "z" && event.shiftKey) ||
+        key === "y"
+    ) {
+
+        event.preventDefault();
+
+        redoGradeChange();
+
+    }
+
+});
+
+
+// ==========================================
+// RESET ALL GRADING SETTINGS
+// ==========================================
+
+function resetCompleteGrade() {
+
+    if (
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) return;
+
+    flushGradeHistory();
+
+    const defaultManual = {};
+
+    Object.keys(manualAdjustments).forEach(key => {
+
+        defaultManual[key] = 0;
+
+    });
+
+    const defaultState = {
+
+        preset: "auto",
+
+        intensity: 100,
+
+        manual: defaultManual,
+
+        lutId: null,
+
+        lutIntensity: 100
+
+    };
+
+    restoreGradeState(defaultState);
+
+    saveGradeHistory();
+
+    showStatus(
+        "All grading settings restored to default.",
+        "success"
+    );
+
+}
+
+
+// ==========================================
+// CONNECT HISTORY TO EXISTING GRADING ENGINE
+// ==========================================
+
+const originalGradePreviewUpdate = updateLivePreview;
+
+updateLivePreview = function (...args) {
+
+    const output = originalGradePreviewUpdate.apply(
+        this,
+        args
+    );
+
+    scheduleGradeHistory();
+
+    return output;
+
+};
+
+
+// ==========================================
+// CONNECT HISTORY TO LUT ENGINE
+// ==========================================
+
+const originalGradeLutIntensityUpdate =
+    updateLutIntensity;
+
+updateLutIntensity = function (...args) {
+
+    const output =
+        originalGradeLutIntensityUpdate.apply(
+            this,
+            args
+        );
+
+    scheduleGradeHistory();
+
+    return output;
+
+};
+
+
+// ==========================================
+// CONNECT HISTORY TO PROCESSING STATE
+// ==========================================
+
+const originalGradeProcessingState =
+    setProcessingState;
+
+setProcessingState = function (...args) {
+
+    const output =
+        originalGradeProcessingState.apply(
+            this,
+            args
+        );
+
+    refreshGradeHistoryButtons();
+
+    return output;
+
+};
+
+
+// ==========================================
+// CONNECT HISTORY TO LUT CONTROLS
+// ==========================================
+
+const originalGradeLutControls =
+    updateLutControls;
+
+updateLutControls = function (...args) {
+
+    const output =
+        originalGradeLutControls.apply(
+            this,
+            args
+        );
+
+    refreshGradeHistoryButtons();
+
+    return output;
+
+};
+
+
+// ==========================================
+// RECORD COMPLETED SLIDER CHANGES
+// ==========================================
+
+document.addEventListener("change", event => {
+
+    const target = event.target;
+
+    if (
+        target.matches(
+            ".adjustment-slider, #intensitySlider, #lutIntensitySlider"
+        )
+    ) {
+
+        flushGradeHistory();
+
+    }
+
+});
+
+
+// ==========================================
+// RESET HISTORY WHEN IMPORTING NEW FOOTAGE
+// ==========================================
+
+videoInput.addEventListener("change", () => {
+
+    if (!videoInput.files.length) return;
+
+    clearTimeout(gradeHistoryTimer);
+
+    gradeHistoryTimer = null;
+
+    gradeHistory.length = 0;
+
+    gradeHistoryIndex = -1;
+
+    saveGradeHistory();
+
+});
+
+
+// ==========================================
+// INITIALIZE GRADING HISTORY
+// ==========================================
+
+saveGradeHistory();
+
+refreshActiveGradeInformation();
+
+refreshGradeHistoryButtons();
+
+
+// ==========================================
+// END OF GRADING HISTORY ENGINE
+// ==========================================
+
+
+// ==========================================
+// CHROMA STUDIO — AI COLOR GRADING FRONTEND
+// ==========================================
+
+const aiElements = {
+    prompt: $("aiPrompt"),
+    count: $("aiCharacterCount"),
+    generate: $("generateAiGradeBtn"),
+    loading: $("aiLoading"),
+    loadingMessage: $("aiLoadingMessage"),
+    status: $("aiStatus"),
+    result: $("aiResult"),
+    name: $("aiLookName"),
+    explanation: $("aiExplanation"),
+    adjustments: $("aiAdjustmentList"),
+    intensity: $("aiIntensitySlider"),
+    intensityValue: $("aiIntensityValue"),
+    apply: $("applyAiGradeBtn"),
+    regenerate: $("regenerateAiGradeBtn"),
+    reset: $("resetAiGradeBtn"),
+    activeName: $("activeAiGradeName"),
+    exportName: $("exportSelectedAiGrade")
+};
+
+let generatedAiGrade = null;
+let generatedAiPrompt = "";
+let aiGenerating = false;
+let aiRequestController = null;
+let aiRequestVersion = 0;
+let aiApplied = false;
+let aiAppliedState = null;
+
+const aiAdjustmentNames = {
+    brightness: "Brightness",
+    contrast: "Contrast",
+    saturation: "Saturation",
+    exposure: "Exposure",
+    temperature: "Temperature",
+    tint: "Tint",
+    highlights: "Highlights",
+    shadows: "Shadows",
+    sharpness: "Sharpness",
+    fade: "Fade",
+    vignette: "Vignette",
+    grain: "Film Grain"
+};
+
+
+// ==========================================
+// AI STATUS MESSAGE
+// ==========================================
+
+function showAiStatus(message, type = "normal") {
+
+    aiElements.status.textContent = message;
+
+    const colors = {
+        success: "#4ade80",
+        error: "#f87171",
+        warning: "#fbbf24",
+        normal: "#a78bfa"
+    };
+
+    aiElements.status.style.color =
+        colors[type] || colors.normal;
+
+}
+
+
+// ==========================================
+// ENABLE / DISABLE AI CONTROLS
+// ==========================================
+
+function updateAiControls() {
+
+    const busy =
+        aiGenerating ||
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting;
+
+    const hasVideo =
+        Boolean(videoInput.files?.length);
+
+    const validPrompt =
+        aiElements.prompt.value.trim().length >= 5 &&
+        aiElements.prompt.value.trim().length <= 1000;
+
+    aiElements.generate.disabled =
+        busy || !hasVideo || !validPrompt;
+
+    aiElements.prompt.disabled = busy;
+
+    aiElements.apply.disabled =
+        busy || !generatedAiGrade || !hasVideo;
+
+    aiElements.regenerate.disabled =
+        busy || !generatedAiGrade || !hasVideo;
+
+    aiElements.reset.disabled =
+        busy || !generatedAiGrade;
+
+    aiElements.intensity.disabled =
+        busy || !generatedAiGrade;
+
+    document.querySelectorAll(".ai-suggestion")
+        .forEach(button => {
+            button.disabled = busy;
+        });
+
+}
+
+
+// ==========================================
+// UPDATE CHARACTER COUNT
+// ==========================================
+
+function updateAiCharacterCount() {
+
+    aiElements.count.textContent =
+        `${aiElements.prompt.value.length}/1000`;
+
+    updateAiControls();
+
+}
+
+aiElements.prompt.addEventListener(
+    "input",
+    updateAiCharacterCount
+);
+
+
+// ==========================================
+// AI PROMPT SUGGESTIONS
+// ==========================================
+
+document.querySelectorAll(".ai-suggestion")
+    .forEach(button => {
+
+        button.addEventListener("click", event => {
+
+            event.preventDefault();
+
+            if (aiGenerating || isProcessing) return;
+
+            aiElements.prompt.value =
+                button.dataset.prompt || "";
+
+            updateAiCharacterCount();
+
+        });
+
+    });
+
+
+// ==========================================
+// AI LOADING STATE
+// ==========================================
+
+function setAiLoading(active) {
+
+    aiGenerating = active;
+
+    if (active) {
+
+        showElement(aiElements.loading);
+
+        aiElements.loadingMessage.textContent =
+            "AI is creating your custom color grade...";
+
+        aiElements.generate.textContent =
+            "Generating AI Grade...";
+
+    } else {
+
+        hideElement(aiElements.loading);
+
+        aiElements.generate.textContent =
+            "Generate AI Grade";
+
+    }
+
+    updateAiControls();
+
+}
+
+
+// ==========================================
+// VALIDATE FRONTEND AI RESPONSE
+// ==========================================
+
+function validateAiFrontendGrade(grade) {
+
+    if (!grade || typeof grade !== "object") {
+        throw new Error("Invalid AI grading response.");
+    }
+
+    if (
+        !Object.prototype.hasOwnProperty.call(
+            previewPresets,
+            grade.preset
+        )
+    ) {
+        throw new Error("AI returned an unsupported preset.");
+    }
+
+    const intensity = Number(grade.intensity);
+
+    if (!Number.isFinite(intensity)) {
+        throw new Error("Invalid AI preset intensity.");
+    }
+
+    const manual = {};
+
+    Object.keys(manualAdjustments).forEach(key => {
+
+        const slider = $(key);
+
+        const value = Number(grade.manual?.[key]);
+
+        const min = Number(slider.min);
+        const max = Number(slider.max);
+
+        manual[key] = Number.isFinite(value)
+            ? Math.round(clamp(value, min, max))
+            : 0;
+
+    });
+
+    return {
+        lookName: String(
+            grade.lookName || "AI Generated Grade"
+        ),
+        explanation: String(
+            grade.explanation || ""
+        ),
+        preset: grade.preset,
+        intensity: Math.round(clamp(intensity, 0, 100)),
+        manual
+    };
+
+}
+
+
+// ==========================================
+// DISPLAY GENERATED AI ADJUSTMENTS
+// ==========================================
+
+function renderAiAdjustments() {
+
+    aiElements.adjustments.replaceChildren();
+
+    if (!generatedAiGrade) return;
+
+    const strength =
+        Number(aiElements.intensity.value) / 100;
+
+    const fragment =
+        document.createDocumentFragment();
+
+    Object.entries(generatedAiGrade.manual)
+        .forEach(([key, originalValue]) => {
+
+            const value = Math.round(
+                originalValue * strength
+            );
+
+            const row = document.createElement("div");
+
+            row.className = "ai-adjustment-item";
+
+            row.style.display = "flex";
+            row.style.justifyContent = "space-between";
+            row.style.padding = "7px 0";
+            row.style.borderBottom =
+                "1px solid rgba(255,255,255,0.06)";
+
+            const label =
+                document.createElement("span");
+
+            label.textContent =
+                aiAdjustmentNames[key] || key;
+
+            const number =
+                document.createElement("strong");
+
+            number.textContent =
+                value > 0 ? `+${value}` : String(value);
+
+            number.style.color =
+                value === 0 ? "#94a3b8" : "#a78bfa";
+
+            row.append(label, number);
+
+            fragment.appendChild(row);
+
+        });
+
+    aiElements.adjustments.appendChild(fragment);
+
+}
+
+
+// ==========================================
+// DISPLAY AI RESULT
+// ==========================================
+
+function displayAiResult() {
+
+    if (!generatedAiGrade) return;
+
+    aiElements.name.textContent =
+        generatedAiGrade.lookName;
+
+    aiElements.explanation.textContent =
+        generatedAiGrade.explanation;
+
+    aiElements.intensity.value = 100;
+
+    aiElements.intensityValue.textContent = "100%";
+
+    renderAiAdjustments();
+
+    showElement(aiElements.result);
+
+    updateAiControls();
+
+}
+
+
+// ==========================================
+// COLLECT AVAILABLE VIDEO METADATA
+// ==========================================
+
+function collectAiVideoMetadata() {
+
+    const metadata = {};
+
+    if (livePreview.videoWidth > 0) {
+        metadata.width = livePreview.videoWidth;
+    }
+
+    if (livePreview.videoHeight > 0) {
+        metadata.height = livePreview.videoHeight;
+    }
+
+    if (
+        Number.isFinite(livePreview.duration) &&
+        livePreview.duration > 0
+    ) {
+        metadata.duration = livePreview.duration;
+    }
+
+    return Object.keys(metadata).length
+        ? metadata
+        : null;
+
+}
+
+
+// ==========================================
+// GENERATE AI COLOR GRADE
+// ==========================================
+
+async function requestAiGrade(regenerate = false) {
+
+    if (
+        aiGenerating ||
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting
+    ) return;
+
+    if (!videoInput.files?.length) {
+
+        showAiStatus(
+            "Please upload a video first.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const prompt = regenerate
+        ? generatedAiPrompt
+        : aiElements.prompt.value.trim();
+
+    if (prompt.length < 5 || prompt.length > 1000) {
+
+        showAiStatus(
+            "Enter a prompt between 5 and 1000 characters.",
+            "warning"
+        );
+
+        return;
+    }
+
+    const requestVersion = ++aiRequestVersion;
+
+    const controller = new AbortController();
+
+    aiRequestController = controller;
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        40000
+    );
+
+    setAiLoading(true);
+
+    showAiStatus("");
+
+    try {
+
+        const response = await fetch(
+            "/api/ai/generate",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                signal: controller.signal,
+
+                body: JSON.stringify({
+                    prompt,
+                    videoAnalysis: collectAiVideoMetadata()
+                })
+            }
+        );
+
+        const data = await response.json();
+
+        if (requestVersion !== aiRequestVersion) {
+            return;
+        }
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message ||
+                "Unable to generate AI grade."
+            );
+
+        }
+
+        generatedAiGrade =
+            validateAiFrontendGrade(data.grade);
+
+        generatedAiPrompt = prompt;
+
+        aiApplied = false;
+
+        displayAiResult();
+
+        showAiStatus(
+            `AI grade generated in ${data.processingTime}s. Click Apply AI Grade to preview.`,
+            "success"
+        );
+
+        console.log("[Chroma AI]", data);
+
+    } catch (error) {
+
+        if (requestVersion !== aiRequestVersion) {
+            return;
+        }
+
+        showAiStatus(
+            error.name === "AbortError"
+                ? "AI request timed out. Please try again."
+                : error.message,
+            "error"
+        );
+
+    } finally {
+
+        clearTimeout(timeout);
+
+        if (requestVersion === aiRequestVersion) {
+
+            aiRequestController = null;
+
+            setAiLoading(false);
+
+        }
+
+    }
+
+}
+
+
+// ==========================================
+// APPLY AI GRADE TO EXISTING ENGINE
+// ==========================================
+
+function applyGeneratedAiGrade() {
+
+    if (
+        !generatedAiGrade ||
+        aiGenerating ||
+        isProcessing ||
+        isLutUploading ||
+        isLutDeleting ||
+        !videoInput.files?.length
+    ) return;
+
+    flushGradeHistory();
+
+    const strength =
+        Number(aiElements.intensity.value) / 100;
+
+    const scaledManual = {};
+
+    Object.entries(generatedAiGrade.manual)
+        .forEach(([key, value]) => {
+
+            scaledManual[key] =
+                Math.round(value * strength);
+
+        });
+
+    const newState = {
+
+        preset: generatedAiGrade.preset,
+
+        intensity: Math.round(
+            generatedAiGrade.intensity * strength
+        ),
+
+        manual: scaledManual,
+
+        // Avoid stacking an unrelated LUT
+        // over the AI-generated grade.
+        lutId: null,
+
+        lutIntensity: 100
+
+    };
+
+    if (!restoreGradeState(newState)) {
+
+        showAiStatus(
+            "Unable to apply AI grade.",
+            "error"
+        );
+
+        return;
+    }
+
+    aiApplied = true;
+
+    aiAppliedState = {
+        signature: JSON.stringify(captureGradeState()),
+        name: generatedAiGrade.lookName,
+        intensity: Number(aiElements.intensity.value),
+        prompt: generatedAiPrompt
+    };
+
+    saveGradeHistory();
+
+    refreshAiActiveInformation();
+
+    showAiStatus(
+        `"${generatedAiGrade.lookName}" applied successfully.`,
+        "success"
+    );
+
+}
+
+
+// ==========================================
+// ACTIVE AI GRADE INFORMATION
+// ==========================================
+
+function refreshAiActiveInformation() {
+
+    const matches =
+        aiAppliedState &&
+        aiAppliedState.signature ===
+            JSON.stringify(captureGradeState());
+
+    const label = matches
+        ? `${aiAppliedState.name} (${aiAppliedState.intensity}%)`
+        : "None";
+
+    aiElements.activeName.textContent = label;
+
+    aiElements.exportName.textContent = matches
+        ? label
+        : "No AI grade active";
+
+}
+
+
+// ==========================================
+// AI INTENSITY SLIDER
+// ==========================================
+
+aiElements.intensity.addEventListener(
+    "input",
+    () => {
+
+        aiElements.intensityValue.textContent =
+            `${aiElements.intensity.value}%`;
+
+        renderAiAdjustments();
+
+    }
+);
+
+aiElements.intensity.addEventListener(
+    "change",
+    () => {
+
+        if (aiApplied) {
+            applyGeneratedAiGrade();
+        }
+
+    }
+);
+
+
+// ==========================================
+// AI BUTTON EVENTS
+// ==========================================
+
+aiElements.generate.addEventListener(
+    "click",
+    event => {
+
+        event.preventDefault();
+
+        requestAiGrade();
+
+    }
+);
+
+aiElements.apply.addEventListener(
+    "click",
+    event => {
+
+        event.preventDefault();
+
+        applyGeneratedAiGrade();
+
+    }
+);
+
+aiElements.regenerate.addEventListener(
+    "click",
+    event => {
+
+        event.preventDefault();
+
+        requestAiGrade(true);
+
+    }
+);
+
+
+// ==========================================
+// RESET AI RESULT
+// ==========================================
+
+function resetAiResult() {
+
+    generatedAiGrade = null;
+
+    generatedAiPrompt = "";
+
+    aiApplied = false;
+
+    aiAppliedState = null;
+
+    aiElements.intensity.value = 100;
+
+    aiElements.intensityValue.textContent = "100%";
+
+    aiElements.adjustments.replaceChildren();
+
+    hideElement(aiElements.result);
+
+    refreshAiActiveInformation();
+
+    updateAiControls();
+
+}
+
+aiElements.reset.addEventListener(
+    "click",
+    event => {
+
+        event.preventDefault();
+
+        if (aiGenerating || isProcessing) return;
+
+        resetAiResult();
+
+        showAiStatus(
+            "AI result cleared. Current grading settings retained.",
+            "normal"
+        );
+
+    }
+);
+
+
+// ==========================================
+// CONNECT AI WITH GRADING HISTORY
+// ==========================================
+
+const previousActiveGradeRefresh =
+    refreshActiveGradeInformation;
+
+refreshActiveGradeInformation = function (...args) {
+
+    const output =
+        previousActiveGradeRefresh.apply(this, args);
+
+    refreshAiActiveInformation();
+
+    return output;
+
+};
+
+
+// ==========================================
+// CONNECT AI WITH PROCESSING STATE
+// ==========================================
+
+const previousAiProcessingState =
+    setProcessingState;
+
+setProcessingState = function (...args) {
+
+    const output =
+        previousAiProcessingState.apply(this, args);
+
+    updateAiControls();
+
+    return output;
+
+};
+
+const previousAiLutControls =
+    updateLutControls;
+
+updateLutControls = function (...args) {
+
+    const output =
+        previousAiLutControls.apply(this, args);
+
+    updateAiControls();
+
+    return output;
+
+};
+
+
+// ==========================================
+// RESET AI WHEN IMPORTING NEW VIDEO
+// ==========================================
+
+videoInput.addEventListener("change", () => {
+
+    aiRequestVersion++;
+
+    if (aiRequestController) {
+
+        aiRequestController.abort();
+
+        aiRequestController = null;
+
+    }
+
+    setAiLoading(false);
+
+    resetAiResult();
+
+    showAiStatus("");
+
+});
+
+
+// ==========================================
+// INITIALIZE AI STUDIO
+// ==========================================
+
+hideElement(aiElements.loading);
+
+hideElement(aiElements.result);
+
+updateAiCharacterCount();
+
+refreshAiActiveInformation();
+
+updateAiControls();
+
+console.log("[Chroma Studio] AI Studio initialized.");
+
+// ==========================================
+// END OF AI COLOR GRADING FRONTEND
 // ==========================================

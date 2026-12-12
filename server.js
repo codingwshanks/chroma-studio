@@ -7,6 +7,7 @@ const multer = require("multer");
 
 const videoRoutes = require("./routes/videoRoutes");
 const lutRoutes = require("./routes/lutRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
 const app = express();
 
@@ -65,7 +66,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/video", videoRoutes);
 
-
+app.use("/api/ai", aiRoutes);
 // ==========================================
 // PROFESSIONAL LUT STUDIO ROUTES
 // ==========================================

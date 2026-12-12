@@ -46,3 +46,17 @@ Thumbs.db
 
 # Logs
 *.log
+
+node_modules/
+.venv/
+.env
+.env.*
+__pycache__/
+*.pyc
+uploads/*
+outputs/*
+temp/*
+test-videos/
+luts/custom/*
+.vscode/
+*.log
