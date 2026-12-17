@@ -994,7 +994,7 @@ def build_color_filters(
 
         filters.append(
 
-            f"colorbalance={color_balance}:pl=1"
+            f"colorbalance={color_balance}:pl=0"
         )
 
     # ======================================
@@ -1605,27 +1605,39 @@ def grade_video(
 
             intensity
         )
-
         settings = apply_manual_adjustments(
-
             settings,
-
             manual
         )
 
+        # ======================================
+        # COLOR GRADING DIAGNOSTICS
+        # ======================================
+
+        log("==========================================")
+        log("FINAL COLOR GRADING SETTINGS")
+        log("==========================================")
+
+        log(f"Selected preset: {preset}")
+        log(f"Preset intensity: {intensity}%")
+
         log(
-
-            f"Preset: {preset} | "
-
-            f"Intensity: {intensity}%"
+            "Manual adjustments: "
+            + json.dumps(manual, indent=2)
         )
 
-        log(f"Manual adjustments: {manual}")
+        log(
+            "Final grading values: "
+            + json.dumps(settings, indent=2)
+        )
 
+        log(f"LUT path: {lut_path}")
+        log(f"LUT intensity: {lut_intensity}%")
         log(f"Export resolution: {resolution}")
-
         log(f"Export quality: {quality}")
 
+        log("==========================================")
+        
         # ==================================
         # STEP 2: PREPARE PROFESSIONAL LUT
         # ==================================

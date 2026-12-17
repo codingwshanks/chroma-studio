@@ -1,4 +1,8 @@
 
+# ==========================================
+# CHROMA STUDIO — COLOR GRADING PRESETS
+# ==========================================
+
 PRESETS = {
 
     "auto": {
@@ -9,133 +13,197 @@ PRESETS = {
     },
 
     "cinematic": {
-        "brightness": -0.015,
-        "contrast": 1.15,
-        "saturation": 0.90,
-        "gamma": 0.98,
-        "rs": -0.04,
-        "gs": 0.02,
-        "bs": 0.05,
-        "rh": 0.05,
-        "bh": -0.04
+        "brightness": -0.025,
+        "contrast": 1.22,
+        "saturation": 0.85,
+        "gamma": 0.95,
+        "rs": -0.06,
+        "gs": 0.035,
+        "bs": 0.08,
+        "rm": -0.015,
+        "bm": 0.025,
+        "rh": 0.08,
+        "gh": 0.025,
+        "bh": -0.06
     },
 
     "warm": {
-        "brightness": 0.015,
-        "contrast": 1.05,
-        "saturation": 1.12,
+        "brightness": 0.025,
+        "contrast": 1.08,
+        "saturation": 1.18,
         "gamma": 1.04,
-        "rm": 0.05,
-        "bm": -0.05,
-        "rh": 0.04,
-        "bh": -0.03
+        "rs": 0.025,
+        "bs": -0.025,
+        "rm": 0.08,
+        "gm": 0.025,
+        "bm": -0.08,
+        "rh": 0.07,
+        "bh": -0.05
     },
 
     "cool": {
-        "brightness": 0,
-        "contrast": 1.08,
+        "brightness": -0.005,
+        "contrast": 1.12,
         "saturation": 0.95,
-        "gamma": 1,
-        "rm": -0.05,
-        "bm": 0.07,
-        "bs": 0.04
+        "gamma": 0.98,
+        "rs": -0.035,
+        "bs": 0.07,
+        "rm": -0.08,
+        "gm": 0.015,
+        "bm": 0.10,
+        "rh": -0.025,
+        "bh": 0.06
     },
 
     "vibrant": {
-        "brightness": 0.02,
-        "contrast": 1.12,
-        "saturation": 1.40,
+        "brightness": 0.025,
+        "contrast": 1.18,
+        "saturation": 1.55,
         "gamma": 1.05
     },
 
     "moody": {
-        "brightness": -0.045,
-        "contrast": 1.22,
-        "saturation": 0.78,
-        "gamma": 0.88,
-        "rs": -0.025,
-        "gs": 0.025,
-        "bs": 0.035
+        "brightness": -0.065,
+        "contrast": 1.30,
+        "saturation": 0.72,
+        "gamma": 0.85,
+        "rs": -0.045,
+        "gs": 0.035,
+        "bs": 0.055,
+        "rm": -0.025,
+        "bm": 0.035
     },
 
     "vintage": {
-        "brightness": 0.025,
-        "contrast": 0.85,
-        "saturation": 0.70,
-        "gamma": 1.08,
-        "rm": 0.04,
-        "gm": 0.015,
-        "bm": -0.04
+        "brightness": 0.035,
+        "contrast": 0.82,
+        "saturation": 0.65,
+        "gamma": 1.10,
+        "rs": 0.035,
+        "gs": 0.015,
+        "bs": -0.025,
+        "rm": 0.075,
+        "gm": 0.035,
+        "bm": -0.075,
+        "rh": 0.05,
+        "bh": -0.045
     },
 
     "bw": {
         "brightness": 0,
-        "contrast": 1.18,
+        "contrast": 1.25,
         "saturation": 0,
         "gamma": 1
     },
 
     "soft": {
-        "brightness": 0.035,
-        "contrast": 0.90,
-        "saturation": 0.90,
-        "gamma": 1.08,
-        "rh": 0.025,
-        "bh": 0.015
+        "brightness": 0.045,
+        "contrast": 0.85,
+        "saturation": 0.85,
+        "gamma": 1.12,
+        "rm": 0.025,
+        "bm": 0.015,
+        "rh": 0.035,
+        "bh": 0.025
     }
 }
 
 
+COLOR_KEYS = [
+    "rs", "gs", "bs",
+    "rm", "gm", "bm",
+    "rh", "gh", "bh"
+]
+
+
 def clamp(value, minimum, maximum):
+
     return max(minimum, min(maximum, value))
 
+
+def interpolate(neutral, target, strength):
+
+    return neutral + (target - neutral) * strength
+
+
+# ==========================================
+# CALCULATE FINAL PRESET SETTINGS
+# ==========================================
 
 def get_grade_settings(auto, preset, intensity):
 
     if preset not in PRESETS:
+
         raise ValueError("Invalid grading preset.")
 
-    strength = clamp(float(intensity), 0, 100) / 100
+    strength = clamp(
+        float(intensity), 0, 100
+    ) / 100.0
 
     style = PRESETS[preset]
 
-    # Combine automatic corrections with selected preset
-    brightness = auto["brightness"] + style.get("brightness", 0)
+    # ======================================
+    # AUTOMATIC COLOR CORRECTION
+    # ======================================
 
-    contrast = auto["contrast"] * style.get("contrast", 1)
+    if preset == "auto":
 
-    saturation = auto["saturation"] * style.get("saturation", 1)
+        brightness = auto.get("brightness", 0)
+        contrast = auto.get("contrast", 1)
+        saturation = auto.get("saturation", 1)
+        gamma = auto.get("gamma", 1)
 
-    gamma = auto["gamma"] * style.get("gamma", 1)
+    # ======================================
+    # CREATIVE COLOR GRADING
+    # ======================================
+
+    else:
+
+        brightness = style.get("brightness", 0)
+        contrast = style.get("contrast", 1)
+        saturation = style.get("saturation", 1)
+        gamma = style.get("gamma", 1)
+
+    # ======================================
+    # APPLY PRESET INTENSITY
+    # ======================================
 
     settings = {
+
         "brightness": clamp(
-            brightness * strength, -0.15, 0.15
+            interpolate(0, brightness, strength),
+            -0.15,
+            0.15
         ),
 
         "contrast": clamp(
-            1 + (contrast - 1) * strength, 0.65, 1.50
+            interpolate(1, contrast, strength),
+            0.65,
+            1.50
         ),
 
         "saturation": clamp(
-            1 + (saturation - 1) * strength, 0, 2
+            interpolate(1, saturation, strength),
+            0,
+            2
         ),
 
         "gamma": clamp(
-            1 + (gamma - 1) * strength, 0.65, 1.40
+            interpolate(1, gamma, strength),
+            0.65,
+            1.40
         )
     }
 
-    # Shadows, midtones and highlights
-    for key in [
-        "rs", "gs", "bs",
-        "rm", "gm", "bm",
-        "rh", "gh", "bh"
-    ]:
+    # ======================================
+    # SHADOWS, MIDTONES AND HIGHLIGHTS
+    # ======================================
 
-        base = 0
+    for key in COLOR_KEYS:
 
-        if preset != "bw" and key.endswith(("s", "m")):
+        target = style.get(key, 0)
+
+        if preset == "auto" and key.endswith(("s", "m")):
 
             channel = {
                 "r": "red",
@@ -143,13 +211,17 @@ def get_grade_settings(auto, preset, intensity):
                 "b": "blue"
             }[key[0]]
 
-            base = auto.get(channel, 0)
+            target = auto.get(channel, 0)
 
         settings[key] = clamp(
-            (base + style.get(key, 0)) * strength,
+            interpolate(0, target, strength),
             -0.15,
             0.15
         )
+
+    # ======================================
+    # RETURN FINAL SETTINGS
+    # ======================================
 
     return {
         key: round(value, 4)
