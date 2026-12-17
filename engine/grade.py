@@ -82,6 +82,16 @@ ALLOWED_ENCODERS = [
 
 RENDER_TIMEOUT = 300
 
+# Resource-constrained server configuration
+FAST_RENDER_MODE = (
+    os.getenv(
+        "RENDER_MODE",
+        "fast" if os.getenv("NODE_ENV") == "production"
+        else "standard"
+    ).strip().lower() == "fast"
+)
+
+RENDER_THREADS = 1
 
 # ==========================================
 # CUSTOM EXCEPTIONS
@@ -943,8 +953,14 @@ def build_color_filters(
     # BASIC COLOR ADJUSTMENTS
     # ======================================
 
-    if intensity > 0 or has_manual:
+    needs_basic_adjustments = (
+        abs(settings["brightness"]) > 0.0001
+        or abs(settings["contrast"] - 1) > 0.0001
+        or abs(settings["saturation"] - 1) > 0.0001
+        or abs(settings["gamma"] - 1) > 0.0001
+    )
 
+    if needs_basic_adjustments:
         filters.append(
 
             f"eq=brightness={settings['brightness']}:"
@@ -1143,6 +1159,36 @@ def build_ffmpeg_command(
 
         str(output_path)
     ])
+    
+        # ======================================
+    # RESOURCE-CONSTRAINED SERVER OPTIMIZATION
+    # ======================================
+
+    if FAST_RENDER_MODE:
+
+        # Limit input video decoder threads
+        input_index = command.index("-i")
+
+        command[input_index:input_index] = [
+            "-threads:v", str(RENDER_THREADS),
+            "-filter_threads", str(RENDER_THREADS)
+        ]
+
+        # Limit CPU encoder threads
+        if encoder == "libx264":
+
+            command[-1:-1] = [
+                "-threads:v", str(RENDER_THREADS)
+            ]
+
+        log(
+            "Fast rendering mode enabled: "
+            f"{RENDER_THREADS} thread(s)"
+        )
+
+    else:
+
+        log("Standard rendering mode enabled.")
 
     log(f"Encoder: {encoder}")
 
@@ -1593,8 +1639,34 @@ def grade_video(
 
         metadata = get_video_metadata(input_path)
 
-        result = analyze_video(input_path)
+        if preset == "auto" and intensity > 0:
 
+            result = analyze_video(input_path)
+
+        else:
+
+            log(
+                "Skipping automatic color analysis: "
+                "not required for the selected grade."
+            )
+
+            result = {
+                "success": True,
+                "frames_analyzed": 0,
+                "analysis": {
+                    "skipped": True,
+                    "reason": "Automatic analysis not required"
+                },
+                "adjustments": {
+                    "brightness": 0,
+                    "contrast": 1,
+                    "saturation": 1,
+                    "gamma": 1,
+                    "red": 0,
+                    "green": 0,
+                    "blue": 0
+                }
+            }
         check_cancellation(cancel_file)
 
         settings = get_grade_settings(
